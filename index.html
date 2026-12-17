@@ -1,0 +1,113 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEXUS • 180° 全息雷達</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070f19;color:#edf6ff;font:16px system-ui,"Microsoft JhengHei",sans-serif;--mint:#54f3cc;--muted:#99afc3;--line:#23374a}main,nav{width:min(1300px,94%);margin:auto}header{border-bottom:1px solid var(--line);background:#0b1522}nav,.row,.actions,label{display:flex;align-items:center;gap:12px}nav{height:76px}.space{flex:1}strong{font:bold italic 24px Arial;letter-spacing:2px}small,time,.mono,output{font:14px ui-monospace,Consolas,monospace;color:var(--muted)}button,select{background:#142438;color:#e8f5ff;border:1px solid #30475d;border-radius:8px;padding:10px 15px;font:inherit;cursor:pointer}button:hover,select:hover{border-color:var(--mint)}button:disabled{opacity:.43;cursor:default}button.active{color:#081a1d;background:var(--mint);border-color:transparent;font-weight:650}h1{font-size:clamp(26px,3vw,36px);margin:0;letter-spacing:1px}h2{font-size:18px;margin:0}main>.row{margin:30px 0 22px;flex-wrap:wrap}.actions{margin-left:auto;flex-wrap:wrap}.grid{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(320px,1fr);gap:18px}section,aside,dialog{border:1px solid var(--line);border-radius:16px;background:#0e1b2a;overflow:hidden;color:inherit}.panel{padding:21px 23px}.status{font-size:14px;color:var(--mint)}.status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;margin-right:9px}.scope{background:radial-gradient(ellipse at 50% 80%,#0a333a55,transparent 72%),linear-gradient(#183a491f 1px,transparent 1px),linear-gradient(90deg,#183a491f 1px,transparent 1px),#071622;background-size:auto,28px 28px,28px 28px,auto;display:grid;align-items:center;flex:1}section{display:flex;flex-direction:column}canvas{display:block;width:100%}#screen{aspect-ratio:1.85}#plot{height:83px}.legend{display:flex;justify-content:center;gap:22px;padding:15px 4px;color:var(--muted);font-size:14px}.legend b{margin-right:6px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metrics div+div{border-left:1px solid var(--line);padding-left:16px}em{display:block;font:600 clamp(30px,3vw,45px) Consolas,monospace;font-style:normal;margin-top:9px;color:var(--mint)}.muted,label{color:var(--muted);font-size:14px}aside>div+div,section>.row:last-child{border-top:1px solid var(--line)}label{justify-content:space-between;margin:18px 0 6px}output{color:white}input{width:100%;accent-color:var(--mint);margin:5px 0}#test{width:100%;margin-top:17px}#alarm{margin-top:18px;border-radius:7px;padding:11px;background:#54f3cc0d;color:var(--mint)}.hot{color:#ff816e!important;background:#ff816e18!important}footer{display:flex;gap:16px;align-items:center;padding:18px 0;flex-wrap:wrap}footer button{border:0;background:none;color:var(--mint);padding:4px}dialog{width:min(92%,510px);line-height:1.7;padding:25px;overflow:auto}dialog::backdrop{background:#000a}code{color:var(--mint);word-break:break-all}#notice{overflow-wrap:anywhere;flex:1}svg{flex-shrink:0}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.actions{margin-left:0}.panel{padding:16px}nav{height:64px}.hide{display:none}main>.row{margin:20px 0 14px;gap:16px}.legend{gap:12px;font-size:13px}button,select{font-size:14px;padding:10px}time{font-size:13px}strong{font-size:20px}#screen{aspect-ratio:1.65}.row{gap:8px}h2{font-size:16px}.actions{gap:8px}}
+</style>
+<header><nav><svg viewBox="0 0 40 40" width="40" fill="none" stroke="#54f3cc" stroke-width="2"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="10"/><path d="M20 20L34 6A20 20 0 0 0 20 2Z" fill="#54f3cc" opacity=".55"/><circle cx="20" cy="20" r="2" fill="#54f3cc"/></svg><strong>NEXUS</strong><small class="hide">/　SONAR SYSTEM</small><div class="space"></div><small class="hide">台灣時間　UTC+8</small><time id="clock"></time></nav></header>
+<main><div class="row"><h1>180° 全息雷達</h1><div class="actions"><select id="mode" aria-label="資料來源"><option value="demo">模擬模式</option><option value="live">ESP32 實測</option></select><button id="save">↓ 匯出 CSV</button><button class="active" id="pause">Ⅱ 暫停</button></div></div>
+<div class="grid"><section><div class="panel row"><h2>雷達掃描</h2><div class="space"></div><span id="state" class="status">模擬掃描中</span></div>
+<div class="scope"><canvas id="screen" aria-label="半圓雷達圖，左側 0 度，正前方 90 度"></canvas></div>
+<div class="legend"><span><b style="color:#54f3cc">●</b>障礙物</span><span><b style="color:#ff816e">●</b>近距離</span><span><b style="color:#eabe64">┄</b>警示範圍</span></div>
+<div class="row panel"><span class="muted">顯示半徑</span><select id="range" aria-label="顯示半徑"><option>100 cm</option><option selected>200 cm</option><option>400 cm</option></select><div class="space"></div><small id="count"></small></div></section>
+<aside><div class="panel"><div class="metrics"><div><span class="muted">掃描角度 °</span><em id="ang">—</em></div><div><span class="muted">回波距離 cm</span><em id="dist">—</em></div></div><div id="alarm">等候回波</div></div>
+<div class="panel"><div class="row"><h2>距離變化</h2><div class="space"></div><small>最近 60 筆</small></div><canvas id="plot" aria-label="回波距離趨勢"></canvas></div>
+<div class="panel"><h2>掃描設定</h2><label for="warn">警示距離 <output id="wo"></output></label><input type="range" id="warn" min="10" max="150" step="5" value="40"><label for="speed">模擬速度 <output id="so"></output></label><input type="range" id="speed" min="0.5" max="2" step="0.25" value="1"><button id="test">模擬近距離回波</button></div></aside></div>
+<footer><span class="muted" id="notice"></span><button id="info">ESP32 連線說明</button></footer>
+<dialog id="help"><h2>連接 ESP32</h2><p>下載此網頁，將檔名改成 index.html，由 ESP32 的網頁伺服器提供。電腦與 ESP32 連上同一個手機熱點，再用瀏覽器開啟裝置 IP，選「ESP32 實測」。</p><p>每次請求完成後隔 150 ms 讀取同源 <code>GET /data</code>，回傳 JSON，例如</p><code>{"angle":90,"distance":35.5}</code><p>角度 0～180°，距離以 cm 表示，無回波用 null。網站展示版沒有連接你的硬體。暫停只停止網頁更新。切換模式會清除紀錄，請先匯出。最多保留最近 10,000 筆。</p><form method="dialog"><button class="active">知道了</button></form></dialog></main>
+<script>
+const $=id=>document.getElementById(id),mint='#54f3cc',red='#ff816e',pi=Math.PI
+let direction=1;let demo=true,stop=false,near=false,phase=90,age=0,rows=[],dots=new Map(),cur=null,last=performance.now(),acc=0,gen=0,controller,error='',total=0
+const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+function clock(){ $('clock').textContent=fmt.format(new Date()) }
+clock();setInterval(clock,1000)
+function update(){
+ const d=cur?.d,hot=d!=null&&d<=+$('warn').value
+ $('wo').textContent=$('warn').value+' cm';$('so').textContent=demo?$('speed').value+'×':'由硬體控制'
+ $('ang').textContent=cur?+cur.a.toFixed(1):'—';$('dist').textContent=d==null?'—':+d.toFixed(1)
+ $('alarm').className=hot||error?'hot':''
+ $('alarm').textContent=error?'資料中斷':!cur?'等候資料':d==null?'此角度無回波':hot?'⚠ 近距離警示':d>parseInt($('range').value)?'超出顯示半徑':'回波在警示範圍外'
+ $('state').textContent=stop?'畫面暫停':error?'未連線':demo?'模擬掃描中':cur?'ESP32 已連線':'連線中'
+ $('state').style.color=error?red:stop?'#eabe64':mint
+ $('notice').textContent=error|| (demo?'模擬資料 • 左 0° ／ 正前 90° ／ 右 180°':'ESP32 • 同源 GET /data，暫停不影響馬達')
+ $('count').textContent=rows.length.toLocaleString()+' 筆資料';$('save').disabled=!rows.length
+ $('pause').textContent=stop?'▶ 繼續':'Ⅱ 暫停';$('speed').disabled=!demo;$('test').disabled=!demo||stop
+ $('test').textContent=near?'結束近距離模擬':'模擬近距離回波'
+ plot()
+}
+function sample(a,d){
+ error='';if(cur&&a!==cur.a)direction=Math.sign(a-cur.a);cur={a,d,t:fmt.format(new Date()),age};total++;rows.push(cur);if(rows.length>10000)rows.shift()
+ let key=Math.round(a/2);if(d==null)dots.delete(key);else dots.set(key,cur);update()
+}
+function simulate(){
+ let a=180-Math.abs(phase%360-180),d=null
+ for(let [mid,span,base] of [[24,10,147],[56,6,88],[92,13,114],[127,7,63],[153,9,160]]){
+ let z=(a-mid)/span;if(Math.abs(z)<1)d=base+10*z*z+Math.sin(age/540+mid)*3}
+ sample(+a.toFixed(1),near?8:d===null?null:+d.toFixed(1))
+}
+function cancel(){gen++;controller?.abort()}
+async function poll(g){
+ if(g!==gen||stop||demo)return
+ controller=new AbortController();let timer=setTimeout(()=>controller.abort(),3000)
+ try{
+ if(location.protocol==='file:')throw Error()
+ const res=await fetch('/data',{cache:'no-store',signal:controller.signal})
+ if(!res.ok)throw Error()
+ let {angle:a,distance:d}=await res.json()
+ if(!Number.isFinite(a)||a<0||a>180||!(d===null||Number.isFinite(d)&&d>=0))throw Error()
+ if(g===gen)sample(a,d)
+ }catch(e){if(g===gen){cur=null;dots.clear();error='無法讀取 /data，請確認 ESP32 網址及 JSON 格式。每 2 秒重試。';update()}}
+ finally{clearTimeout(timer);if(g===gen)setTimeout(()=>poll(g),error?2000:150)}
+}
+$('mode').onchange=()=>{cancel();demo=$('mode').value==='demo';rows=[];dots.clear();cur=null;total=0;stop=near=false;phase=90;error='';update();demo?simulate():poll(gen)}
+$('pause').onclick=()=>{stop=!stop;cancel();update();if(!demo&&!stop)poll(gen)}
+$('warn').oninput=$('speed').oninput=$('range').onchange=update
+$('test').onclick=()=>{near=!near;dots.clear();simulate()}
+$('info').onclick=()=>$('help').showModal()
+$('save').onclick=()=>{
+ let csv='\ufeff台灣時間,模式,角度_deg,距離_cm\r\n'+rows.map(o=>[o.t,demo?'模擬':'ESP32',o.a,o.d??''].join(',')).join('\r\n')
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='NEXUS_'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+function prepare(id){
+ let c=$(id),w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio||1,2)
+ if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+ let b=c.getContext('2d');b.setTransform(r,0,0,r,0,0);b.clearRect(0,0,w,h);return [b,w,h]
+}
+function plot(){
+ let [c,w,h]=prepare('plot'),rr=rows.slice(-60),max=Math.max(parseInt($('range').value),...rr.map(p=>p.d||0)),y=d=>h-6-(h-20)*d/max
+ c.fillStyle='#243d4d';for(let i=0;i<4;i++)c.fillRect(0,y(max*i/3),w,1)
+ c.fillStyle='#eabe6499';c.fillRect(0,y(+$('warn').value),w,1)
+ c.strokeStyle=mint;c.lineWidth=2;c.beginPath();let link=false
+ rr.forEach(({d},i)=>{if(d===null){link=false;return}let x=w-3-(rr.length-1-i)*(w-6)/59;c[link?'lineTo':'moveTo'](x,y(d));link=true;c.fillStyle=d<=+$('warn').value?red:mint;c.fillRect(x-1.5,y(d)-1.5,3,3)});c.stroke()
+}
+function draw(){
+ let [c,w,h]=prepare('screen'),x=w/2,y=h-30,R=Math.min(x-35,y-33),max=parseInt($('range').value),angle=a=>pi+a*pi/180
+ if(R<1)return
+ c.translate(x,y);let pos=(a,r)=>[r*Math.cos(angle(a)),r*Math.sin(angle(a))]
+ function arc(r,col,width=1){c.beginPath();c.arc(0,0,r,pi,2*pi);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+ function line(a,l,r,col,k=1){c.beginPath();c.moveTo(...pos(a,l));c.lineTo(...pos(a,r));c.strokeStyle=col;c.lineWidth=k;c.stroke()}
+ let grad=c.createRadialGradient(0,0,0,0,0,R);grad.addColorStop(0,'#0b494d88');grad.addColorStop(1,'#0b756a25')
+ arc(R,'#48d9bd');c.fillStyle=grad;c.fill()
+ c.textAlign='center';c.textBaseline='middle';c.font=(w<500?11:14)+'px monospace'
+ for(let i=0;i<=180;i++){
+ if(i%15===0)line(i,0,R,'#296064')
+ line(i,R+2,R+(i%5?4:8),i%5?'#346166':'#6bbdb2')
+ if(i%(w<500?30:15)===0){c.fillStyle='#b5d9de';c.fillText(i+'°',...pos(i,R+22))}
+ }
+ for(let i=1;i<=4;i++){arc(R*i/4,'#38807c');c.fillStyle='#95bcbe';c.fillText(max*i/4+'',R*i/4,16)}
+ c.setLineDash([5,5]);arc(R*Math.min(1,+$('warn').value/max),'#eabe64',1.4);c.setLineDash([])
+ if(cur){
+ let sign=direction
+ for(let i=0;i<80;i++){let a=cur.a-i*.45*sign;if(a<0||a>180)break;c.beginPath();c.moveTo(0,0);c.arc(0,0,R,angle(a-.25),angle(a+.25));c.fillStyle='rgba(59,255,199,'+.38*(1-i/80)**2+')';c.fill()}
+ c.shadowColor=mint;c.shadowBlur=12;line(cur.a,0,R,mint,2);c.shadowBlur=0
+ }
+ for(let [k,p] of dots){
+ let f=1-(age-p.age)/(demo?9500:15000);if(f<0){dots.delete(k);continue}if(p.d>max)continue
+ let [u,v]=pos(p.a,p.d*R/max),col=p.d<=+$('warn').value?red:mint
+ c.globalAlpha=.32+.68*f;c.shadowColor=col;c.shadowBlur=10;c.fillStyle=col;c.beginPath();c.arc(u,v,p===cur?5:2.7,0,pi*2);c.fill();c.shadowBlur=0
+ if(p===cur){c.strokeStyle=col;c.beginPath();c.arc(u,v,10,0,pi*2);c.stroke()}c.globalAlpha=1
+ }
+ c.fillStyle=mint;c.beginPath();c.arc(0,0,5,0,pi*2);c.fill()
+}
+function loop(t){let dt=Math.min(100,t-last);last=t;if(!stop){age+=dt;if(demo){phase=(phase+dt*.045*+$('speed').value)%360;acc+=dt;if(acc>=35){simulate();acc=0}}}draw();requestAnimationFrame(loop)}
+for(let a=0;a<=88;a+=2){phase=a;simulate()}phase=90;simulate();requestAnimationFrame(loop);window.onresize=plot
+</script></html>
