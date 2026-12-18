@@ -1,0 +1,99 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IZONE • 星際穿梭</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#04040a;color:#f8f5ff;font:15px system-ui,"Microsoft JhengHei",sans-serif;--accent:#54caff}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}header,footer{position:fixed;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}header{top:4%}footer{bottom:4%;flex-wrap:wrap;gap:14px}button,input{pointer-events:auto;cursor:pointer}button{color:inherit;font:inherit;border:1px solid #ffffff35;background:#100f19bb;padding:10px 16px;border-radius:24px}button:hover{border-color:var(--accent)}b{letter-spacing:5px;font-size:19px}b:before{content:'◈ ';color:var(--accent)}small{font:12px monospace;color:var(--accent);letter-spacing:2px}h1{font-size:clamp(26px,3.5vw,52px);margin:6px 0;letter-spacing:4px}p{color:#cac5cd;margin:0;font-size:13px;text-shadow:0 1px 4px black}section{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:12px 16px;border:1px solid #ffffff24;background:#101019bc;border-radius:26px;backdrop-filter:blur(14px);pointer-events:auto}label{display:flex;align-items:center;gap:8px;font-size:13px}input{width:95px;accent-color:var(--accent)}input[type=color]{width:32px;height:32px;padding:0;background:none;border:none}output{font:13px monospace;width:36px}#play{background:var(--accent);color:#0a080b;font-weight:700}body.clean footer,body.clean header div{display:none}body.clean header{justify-content:end;opacity:.1}body.clean header:hover{opacity:1}#source{letter-spacing:0;color:#bbb}header div{display:flex;gap:15px;align-items:center}@media(max-width:760px){section{gap:10px;width:100%;justify-content:space-around;padding:10px}button{padding:8px 12px;font-size:13px}header div{flex-direction:column;gap:2px;align-items:start}input{width:70px}footer{bottom:2%}b{font-size:15px}p{font-size:12px}section label{font-size:12px}header{top:2%}}@media(max-height:480px){footer div,#source{display:none}section{margin:auto;padding:5px}}
+aside{pointer-events:auto}section{justify-content:center}@media(max-width:600px){section{gap:8px}section button{padding:7px}label{gap:3px}}</style>
+<canvas aria-label="移動指標控制方向，按住加速"></canvas>
+<header><div><b>IZONE</b><small id="source"></small></div><aside><button id="hide">純動畫</button> <button id="full">⛶ 全螢幕</button></aside></header>
+<footer><div><small>04　/　STARFLIGHT</small><h1>星際穿梭</h1><p>移動指標轉向，按住畫面加速，放開減速。</p></div>
+<section><button id="play">Ⅱ 暫停</button><label>速度<input type="range" min=".1" max="3" step=".1" value="1" id="speed"><output>1.0×</output></label><label>光色<input type="color" id="color" value="#54caff"></label><button id="rev">曲速開啟</button><button id="reset">重設</button></section></footer>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),{sin,cos,PI,random,pow}=Math,T=2*PI;
+let w,h,r,X,Y,t=0,run=true,px=0,py=0,ax=0,ay=0,last=0,base={speed:1,color:'#54caff'},color=base.color;
+const stars=Array.from({length:3000},()=>{
+ let a=random()*T,rad=.008+.83*random()**2;
+ return [cos(a)*rad,sin(a)*rad,random(),random(),random()]
+});
+const cloud=document.createElement('canvas');
+cloud.width=960;cloud.height=640;
+function nebula(){
+ let ctx=cloud.getContext('2d'),img=ctx.createImageData(960,640),grid=Float32Array.from({length:65536},random);
+ function noise(x,y){
+ let a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
+ u*=u*(3-2*u);v*=v*(3-2*v);
+ let n=(i,j)=>grid[(i&255)+256*(j&255)];
+ return (1-v)*((1-u)*n(a,b)+u*n(a+1,b))+v*((1-u)*n(a,b+1)+u*n(a+1,b+1))
+ }
+ for(let j=0;j<640;j++)for(let i=0;i<960;i++){
+ let x=(i-480)/320,y=(j-320)/320,s=0;
+ for(let k=1;k<=128;k*=2)s+=(noise(x*3*k,y*3*k)-.5)/k**.72;
+ let band=y+x*.34+.18*sin(5*x)+s*.47;
+ let f=Math.exp(-band*band*7)*Math.max(.01,.32+s*.85),p=(j*960+i)*4;
+ img.data[p]=2+f*(65+49*sin(4*x));img.data[p+1]=3+f*(48+30*cos(6*x));img.data[p+2]=16+f*155;img.data[p+3]=255
+ }
+ ctx.putImageData(img,0,0)
+}
+nebula();
+function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=w*d;cv.height=h*d;c.setTransform(d,0,0,d,0,0);X=w/2;Y=h/2;r=Math.max(w,h)}
+addEventListener('resize',resize);resize();
+let held=false,boost=0,velocity=1,lock=false;
+function reset(){
+ px=py=ax=ay=t=boost=0;held=lock=false;velocity=base.speed;
+ $('#rev').textContent='曲速開啟';$('#speed').value=base.speed;$('#speed').oninput();
+ $('#color').value=base.color;$('#color').oninput()
+}
+function draw(now){
+ const dt=Math.min(.06,(now-last)/1000);last=now;
+ if(run){
+ let ease=1-Math.exp(-dt*6);
+ boost+=((held||lock?1:0)-boost)*ease;
+ velocity=+$('#speed').value*(1+boost*2.8);t+=dt*velocity*.23;
+ ax+=(px-ax)*ease;ay+=(py-ay)*ease
+ }
+ let x=X+ax*w*.35,y=Y+ay*h*.34;
+ c.fillStyle='#010211';c.fillRect(0,0,w,h);
+ let size=Math.max(w,h*1.5)*1.28;
+ c.drawImage(cloud,X-size/2+ax*w*.085,Y-size/3+ay*h*.085,size,size/1.5);
+ c.save();c.globalCompositeOperation='lighter';
+ let R=Math.min(w,h)*(.38+.28*boost);
+ let g=c.createRadialGradient(x,y,0,x,y,R);
+ g.addColorStop(0,'#eeffff');g.addColorStop(.018,color);g.addColorStop(.13,color+'65');g.addColorStop(.48,'#1e45b131');g.addColorStop(1,'#03082200');
+ c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2);
+ c.lineCap='round';
+ for(let [u,v,z,k,q] of stars){
+ let depth=1-((t+z)%1),scale=.48*r/depth,tail=.48*r/(depth+.042*velocity);
+ let a=x+u*scale,b=y+v*scale,l=x+u*tail,m=y+v*tail;
+ if(l<0||l>w||m<0||m>h)continue;
+ let strength=Math.min(1,(1-depth)*5)*(.26+.74*k);
+ let ink=q<.45?color:q<.66?'#c1ecff':q<.85?'#617aff':q<.96?'#c783ff':'#ffb081';
+ let width=Math.min(3.4,.34+.35*k/depth);
+ c.strokeStyle=ink;c.lineWidth=width;c.globalAlpha=strength;
+ c.beginPath();c.moveTo(l,m);c.lineTo(a,b);c.stroke();
+ if(depth<.54){c.globalAlpha=strength*.17;c.lineWidth=width*3.4;c.stroke()}
+ c.globalAlpha=strength;c.fillStyle='#e5faff';c.fillRect(a-width*.5,b-width*.5,width,width)
+ }
+ c.restore();requestAnimationFrame(draw)
+}
+cv.onpointermove=e=>{px=e.clientX/w*2-1;py=e.clientY/h*2-1};
+cv.onpointerdown=e=>{cv.onpointermove(e);held=true;cv.setPointerCapture?.(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>held=false;
+addEventListener('blur',()=>held=false);
+$('#speed').oninput=()=> $('output').textContent=(+$('#speed').value).toFixed(1)+'×';
+$('#color').oninput=()=>{color=$('#color').value;document.body.style.setProperty('--accent',color)};
+$('#play').onclick=()=>{run=!run;$('#play').textContent=run?'Ⅱ 暫停':'▶ 播放'};
+$('#rev').onclick=()=>{lock=!lock;$('#rev').textContent=lock?'關閉曲速':'曲速開啟'};
+$('#reset').onclick=reset;
+$('#hide').onclick=()=>{$('#hide').textContent=document.body.classList.toggle('clean')?'顯示控制':'純動畫';resize();if(document.body.classList.contains('clean'))Y=h/2};
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').textContent='請按 F11'}};
+document.onfullscreenchange=()=>$('#full').textContent=document.fullscreenElement?'退出全螢幕':'⛶ 全螢幕';
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('#play').click()}if(e.key==='Escape'&&document.body.classList.contains('clean'))$('#hide').click()});
+async function init(){
+ $('#source').textContent='本機設定';
+ if(/^https?:$/.test(location.protocol))try{
+ let response=await fetch('./flight.json',{cache:'no-store',signal:AbortSignal.timeout(2500)});
+ let cfg=await response.json();
+ if(response.ok&&/^#[0-9a-f]{6}$/i.test(cfg.color)&&Number.isFinite(cfg.speed)&&cfg.speed>=.1&&cfg.speed<=3){base=cfg;$('#source').textContent='AJAX 已載入'}
+ }catch{}
+ reset();requestAnimationFrame(draw)
+}
+init()
+</script></html>

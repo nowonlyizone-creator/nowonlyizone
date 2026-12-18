@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IZONE • 霓虹波浪</title>
+<style>
+    * {
+        box-sizing: border-box
+    }
+
+    body {
+        margin: 0;
+        background: #04040a;
+        color: #f8f5ff;
+        font: 15px system-ui, "Microsoft JhengHei", sans-serif;
+        --accent: #b079ff
+    }
+
+    canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: crosshair
+    }
+
+    header,
+    footer {
+        position: fixed;
+        left: 4%;
+        right: 4%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none
+    }
+
+    header {
+        top: 4%
+    }
+
+    footer {
+        bottom: 4%;
+        flex-wrap: wrap;
+        gap: 14px
+    }
+
+    button,
+    input {
+        pointer-events: auto;
+        cursor: pointer
+    }
+
+    button {
+        color: inherit;
+        font: inherit;
+        border: 1px solid #ffffff35;
+        background: #100f19bb;
+        padding: 10px 16px;
+        border-radius: 24px
+    }
+
+    button:hover {
+        border-color: var(--accent)
+    }
+
+    b {
+        letter-spacing: 5px;
+        font-size: 19px
+    }
+
+    b:before {
+        content: '◈ ';
+        color: var(--accent)
+    }
+
+    small {
+        font: 12px monospace;
+        color: var(--accent);
+        letter-spacing: 2px
+    }
+
+    h1 {
+        font-size: clamp(26px, 3.5vw, 52px);
+        margin: 6px 0;
+        letter-spacing: 4px
+    }
+
+    p {
+        color: #cac5cd;
+        margin: 0;
+        font-size: 13px;
+        text-shadow: 0 1px 4px black
+    }
+
+    section {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        border: 1px solid #ffffff24;
+        background: #101019bc;
+        border-radius: 26px;
+        backdrop-filter: blur(14px);
+        pointer-events: auto
+    }
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px
+    }
+
+    input {
+        width: 95px;
+        accent-color: var(--accent)
+    }
+
+    input[type=color] {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        background: none;
+        border: none
+    }
+
+    output {
+        font: 13px monospace;
+        width: 36px
+    }
+
+    #play {
+        background: var(--accent);
+        color: #0a080b;
+        font-weight: 700
+    }
+
+    body.clean footer,
+    body.clean header div {
+        display: none
+    }
+
+    body.clean header {
+        justify-content: end;
+        opacity: .1
+    }
+
+    body.clean header:hover {
+        opacity: 1
+    }
+
+    #source {
+        letter-spacing: 0;
+        color: #bbb
+    }
+
+    header div {
+        display: flex;
+        gap: 15px;
+        align-items: center
+    }
+
+    @media(max-width:760px) {
+        section {
+            gap: 10px;
+            width: 100%;
+            justify-content: space-around;
+            padding: 10px
+        }
+
+        button {
+            padding: 8px 12px;
+            font-size: 13px
+        }
+
+        header div {
+            flex-direction: column;
+            gap: 2px;
+            align-items: start
+        }
+
+        input {
+            width: 70px
+        }
+
+        footer {
+            bottom: 2%
+        }
+
+        b {
+            font-size: 15px
+        }
+
+        p {
+            font-size: 12px
+        }
+
+        section label {
+            font-size: 12px
+        }
+
+        header {
+            top: 2%
+        }
+    }
+
+    @media(max-height:480px) {
+
+        footer div,
+        #source {
+            display: none
+        }
+
+        section {
+            margin: auto;
+            padding: 5px
+        }
+    }
+</style>
+<canvas aria-label="移動指標控制霓虹波浪，點擊釋放光波"></canvas>
+<header>
+    <div><b>IZONE</b><small id="source"></small></div>
+    <aside><button id="hide">純動畫</button> <button id="full">⛶ 全螢幕</button></aside>
+</header>
+<footer>
+    <div><small>06　/　NEON WAVES</small>
+        <h1>霓虹波浪</h1>
+        <p>上下調振幅，左右調相位，點擊畫面釋放光波。</p>
+    </div>
+    <section><button id="play">Ⅱ 暫停</button><label>速度<input type="range" min=".1" max="3" step=".1" value="1"
+                id="speed"><output>1.0×</output></label><label>光色<input type="color" id="color"
+                value="#b079ff"></label><button id="rev">反轉 →</button><button id="reset">重設</button></section>
+</footer>
+<script>
+    const $ = s => document.querySelector(s), cv = $('canvas'), c = cv.getContext('2d'), { sin, cos, PI, random, pow } = Math, T = 2 * PI;
+    let w, h, r, X, Y, t = 0, rot = 0, dir = 1, run = true, px = 0, py = 0, ax = 0, ay = 0, pulses = [], last = 0, base = { speed: 1, color: '#b079ff' }, color = base.color;
+    const stars = Array.from({ length: 800 }, () => [random(), random(), random()]);
+    function resize() { w = innerWidth; h = innerHeight; let d = Math.min(devicePixelRatio, 2); cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); X = w / 2; Y = h * (document.body.classList.contains('clean') ? .5 : w < 760 && h > 480 ? .39 : .47); r = Math.min(w * .43, h * .46) }
+    addEventListener('resize', resize); resize();
+    function tint(v) { color = v; document.body.style.setProperty('--accent', v); $('#color').value = v }
+    function reset() { dir = 1; rot = t = ax = ay = px = py = 0; pulses = []; $('#speed').value = base.speed; $('#speed').oninput(); tint(base.color); $('#rev').textContent = '反轉 →' }
+    const buf = document.createElement('canvas'), g = buf.getContext('2d');
+    function draw(now) {
+        let dt = Math.min(.06, (now - last) / 1000) * +$('#speed').value; last = now;
+        if (run) { t += dt; rot += dt * dir; ax += (px - ax) * .07; ay += (py - ay) * .07 }
+        c.fillStyle = '#030419'; c.fillRect(0, 0, w, h);
+        let bg = c.createRadialGradient(X, Y, 0, X, Y, w * .68); bg.addColorStop(0, color + '28'); bg.addColorStop(1, '#03041900'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+        for (let [a, b, k] of stars) { c.fillStyle = '#cddcff'; c.globalAlpha = .16 + .46 * k * (.7 + .3 * sin(t * 1.5 + a * 27)); c.fillRect(a * w, (b * h - t * 6 * k % h + h) % h, k * 1.6, k * 1.6) }
+        c.globalAlpha = 1;
+        if (buf.width !== cv.width || buf.height !== cv.height) { buf.width = cv.width; buf.height = cv.height; g.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0) }
+        g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+        let A = Math.min(h * .216, w * .23) * (1 + .38 * ay), phase = rot * .94 + ax * .82;
+        pulses = pulses.filter(p => t - p[2] < 2);
+        let step = Math.max(3, w / 330), coords = [];
+        for (let x = 0; x < w + step; x += step) {
+            let u = x / w, b = 0; for (let [p, q, start] of pulses) { let f = t - start, z = (Math.abs(x - p) / w - f * .53); b += Math.exp(-z * z * 155) * cos(z * 28) * (1 - f / 2) * .45 }
+            coords.push([x, u, b])
+        }
+        for (let k = 0; k < 3; k++) {
+            let grad = g.createLinearGradient(0, 0, w, 0);
+            let palette = [['#087aff', '#14eaff', color, '#ff37ba', '#ff9d6a'], ['#40ffff', '#426cff', color, '#ec41fa', '#ff398a'], ['#2888ff', color, '#ff279a', '#704bff', '#20ffff']][k];
+            palette.forEach((v, i) => grad.addColorStop(i / 4, v)); g.strokeStyle = grad;
+            for (let j = 0; j <= 38; j++) {
+                let s = j / 38, z = s - .5;
+                g.beginPath();
+                for (let [x, u, b] of coords) {
+                    let a = u * 7.9 - phase + k * 2.04, twist = sin(5 * u + phase * .66 + k * .8);
+                    let v = sin(a + z * 1.55) * (.67 + .31 * cos(4 * u + phase * .6 + k)) + z * .85 * twist + .24 * cos(13 * u + phase * .48 + k + z * 2.1) + b;
+                    let yy = Y + A * (v + (k - 1) * .23);
+                    g.lineTo(x, yy)
+                }
+                g.lineWidth = j === 0 || j === 38 ? 1.6 : 1; g.globalAlpha = (k === 2 ? .55 : 1) * (.16 + .4 * pow(s, 6) + .19 * pow(1 - s, 5)); g.stroke()
+            }
+        }
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85; c.filter = 'blur(14px)'; c.drawImage(buf, 0, 0, w, h);
+        c.filter = 'blur(3px)'; c.globalAlpha = .6; c.drawImage(buf, 0, 0, w, h); c.filter = 'none'; c.globalAlpha = 1; c.drawImage(buf, 0, 0, w, h);
+        for (let [a, b, start] of pulses) { let f = (t - start) / 2; c.strokeStyle = color; c.globalAlpha = .7 * (1 - f) ** 3; c.lineWidth = 2; c.beginPath(); c.arc(a, b, f * r, 0, T); c.stroke() }
+        c.restore(); requestAnimationFrame(draw)
+    }
+    cv.onpointermove = e => { px = e.clientX / w * 2 - 1; py = e.clientY / h * 2 - 1 };
+    cv.onpointerdown = e => { cv.onpointermove(e); pulses.push([e.clientX, e.clientY, t]); if (pulses.length > 12) pulses.shift() };
+    $('#speed').oninput = () => $('output').textContent = (+$('#speed').value).toFixed(1) + '×';
+    $('#color').oninput = e => tint(e.target.value);
+    $('#play').onclick = () => { run = !run; $('#play').textContent = run ? 'Ⅱ 暫停' : '▶ 播放' };
+    $('#rev').onclick = () => { dir *= -1; $('#rev').textContent = dir > 0 ? '反轉 →' : '反轉 ←' };
+    $('#reset').onclick = reset;
+    $('#hide').onclick = () => { $('#hide').textContent = document.body.classList.toggle('clean') ? '顯示控制' : '純動畫'; resize(); if (document.body.classList.contains('clean')) Y = h / 2 };
+    $('#full').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch { $('#full').textContent = '請按 F11' } };
+    document.onfullscreenchange = () => $('#full').textContent = document.fullscreenElement ? '退出全螢幕' : '⛶ 全螢幕';
+    addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('#play').click() } if (e.key === 'Escape' && document.body.classList.contains('clean')) $('#hide').click() });
+    async function init() {
+        $('#source').textContent = '本機設定';
+        if (/^https?:$/.test(location.protocol)) try {
+            let response = await fetch('./waves.json', { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+            let cfg = await response.json();
+            if (response.ok && /^#[0-9a-f]{6}$/i.test(cfg.color) && Number.isFinite(cfg.speed) && cfg.speed >= .1 && cfg.speed <= 3) { base = cfg; $('#source').textContent = 'AJAX 已載入' }
+        } catch { }
+        reset(); requestAnimationFrame(draw)
+    }
+    init()
+</script>
+
+</html>

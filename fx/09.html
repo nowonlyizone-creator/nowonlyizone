@@ -1,0 +1,104 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IZONE • 煙火綻放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#04040a;color:#f8f5ff;font:15px system-ui,"Microsoft JhengHei",sans-serif;--accent:#ff98be}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}header,footer{position:fixed;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}header{top:4%}footer{bottom:4%;flex-wrap:wrap;gap:14px}button,input{pointer-events:auto;cursor:pointer}button{color:inherit;font:inherit;border:1px solid #ffffff35;background:#100f19bb;padding:10px 16px;border-radius:24px}button:hover{border-color:var(--accent)}b{letter-spacing:5px;font-size:19px}b:before{content:'◈ ';color:var(--accent)}small{font:12px monospace;color:var(--accent);letter-spacing:2px}h1{font-size:clamp(26px,3.5vw,52px);margin:6px 0;letter-spacing:4px}p{color:#cac5cd;margin:0;font-size:13px;text-shadow:0 1px 4px black}section{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:12px 16px;border:1px solid #ffffff24;background:#101019bc;border-radius:26px;backdrop-filter:blur(14px);pointer-events:auto}label{display:flex;align-items:center;gap:8px;font-size:13px}input{width:95px;accent-color:var(--accent)}input[type=color]{width:32px;height:32px;padding:0;background:none;border:none}output{font:13px monospace;width:36px}#play{background:var(--accent);color:#0a080b;font-weight:700}body.clean footer,body.clean header div{display:none}body.clean header{justify-content:end;opacity:.1}body.clean header:hover{opacity:1}#source{letter-spacing:0;color:#bbb}header div{display:flex;gap:15px;align-items:center}@media(max-width:760px){section{gap:10px;width:100%;justify-content:space-around;padding:10px}button{padding:8px 12px;font-size:13px}header div{flex-direction:column;gap:2px;align-items:start}input{width:70px}footer{bottom:2%}b{font-size:15px}p{font-size:12px}section label{font-size:12px}header{top:2%}}@media(max-height:480px){footer div,#source{display:none}section{margin:auto;padding:5px}}
+select{color:white;background:#211c30;border:1px solid #ffffff42;border-radius:12px;padding:8px;font:inherit}section{justify-content:center} @media(max-width:600px){section{gap:7px}section button{padding:7px}label{gap:3px}}</style>
+<canvas aria-label="點擊畫面施放煙火"></canvas>
+<header><div><b>IZONE</b><small id="source"></small></div><aside><button id="hide">純動畫</button> <button id="full">⛶ 全螢幕</button></aside></header>
+<footer><div><small>09　/　FIREWORKS</small><h1>煙火綻放</h1><p>點擊夜空施放煙火，手動施放可自選顏色。</p></div>
+<section><button id="play">Ⅱ 暫停</button><label>速度<input type="range" min=".1" max="3" step=".1" value="1" id="speed"><output>1.0×</output></label><label>手動色<input type="color" id="color" value="#ff98be"></label><select id="shape" aria-label="造型"><option value="mix">混合</option><option value="peony">牡丹</option><option value="ring">雙環</option><option value="heart">愛心</option><option value="willow">垂柳</option></select><button id="auto">自動開</button></section></footer>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),{sin,cos,PI,random,pow}=Math,T=2*PI;
+let w,h,r,X,Y,t=0,run=true,last=0,base={speed:1,color:'#ff98be'},color=base.color;
+const stars=Array.from({length:800},()=>[random(),random(),random()]);
+function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,2);cv.width=w*d;cv.height=h*d;c.setTransform(d,0,0,d,0,0);X=w/2;Y=h*(document.body.classList.contains('clean')?.5:w<760&&h>480?.39:.47);r=Math.min(w*.43,h*.46)}
+addEventListener('resize',resize);resize();
+const palette=['#ff447e','#53dfff','#ffbf51','#b282ff','#64ffd4','#ff7647'];
+let auto=true,next=.28,count=0,shots=[];
+const city=Array.from({length:100},(_,i)=>[i/100,.01+random()*.025,.015+random()**3*.12,random()]);
+function reset(){
+ $('#speed').value=base.speed;$('#speed').oninput();$('#color').value=base.color;
+ launch(.32,.34,-1.12);launch(.71,.29,-.94);launch(.53,.44,-.53)
+}
+function launch(x,y,start=t,manual=false){
+ const id=count++,mode=$('#shape').value||'mix',kind=mode==='mix'?['peony','ring','willow','peony','heart'][id%5]:mode;
+ let ink=manual?$('#color').value:palette[id%palette.length];
+ let sparks=[],n=kind==='willow'?125:162;
+ for(let j=0;j<n;j++){
+ let a=T*j/n,scale=.74+.26*random(),vx=cos(a),vy=sin(a);
+ if(kind==='heart'){vx=sin(a)**3;vy=-(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))/16;scale=.94+random()*.08}
+ else if(kind==='ring'){scale=(j%3?.98:.68)+random()*.04}
+ else if(kind==='peony'){scale=Math.sqrt(1-random()**2)*(.82+random()*.27)}
+ else{vy=vy*.75-.4;scale*=.95}
+ sparks.push([vx*scale,vy*scale,.7+.5*random(),random()*T,j%6===0?'#fff3c2':kind==='willow'&&!manual?'#ffb84a':ink])
+ }
+ shots.push({x,y,start,ink:kind==='willow'&&!manual?'#ffb84a':ink,kind,sparks,offset:(random()-.5)*.19,size:.85+.3*random()});
+ if(shots.length>16)shots.shift()
+}
+function glow(x,y,R,ink,alpha){
+ let g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,ink);g.addColorStop(1,ink+'00');c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(x-R,y-R,R*2,R*2)
+}
+function draw(now){
+ let dt=Math.min(.06,(now-last)/1000);last=now;
+ if(run)t+=dt*+$('#speed').value;
+ if(auto&&run&&t>=next){launch(.17+.66*random(),.22+.26*random());next=t+.42+.31*random()}
+ let horizon=h*.81,R=Math.min(.295*h,.245*w),bg=c.createLinearGradient(0,0,0,h);
+ bg.addColorStop(0,'#03051b');bg.addColorStop(.8,'#251942');bg.addColorStop(.81,'#090d23');bg.addColorStop(1,'#030414');
+ c.globalAlpha=1;c.fillStyle=bg;c.fillRect(0,0,w,h);c.save();
+ c.fillStyle='#cad7ff';
+ for(let [a,b,k] of stars){c.globalAlpha=.14+.55*k*(.7+.3*sin(t+a*27));c.fillRect(a*w,b*horizon,k*1.4,k*1.4)}
+ c.globalAlpha=1;
+ for(let [u,d,v,k] of city){
+ let x=u*w,y=horizon-v*h;c.fillStyle='#07091b';c.fillRect(x,y,d*w+1,v*h+1);
+ c.fillStyle=k>.5?'#847255':'#385984';
+ for(let j=0;j<v*h-4;j+=6)if(sin(k*74+j)>.06)c.fillRect(x+2,y+j+3,Math.max(1,d*w*.24),1.4)
+ }
+ c.globalCompositeOperation='lighter';c.lineCap='round';
+ shots=shots.filter(s=>t-s.start<3.7);
+ for(let s of shots){
+ let age=t-s.start-.72,x=w*s.x,y=h*s.y,L=R*s.size;
+ if(age<0){
+ let p=-age/.72,dx=s.offset*w,dy=horizon-y;
+ c.strokeStyle='#ffc979';
+ for(let j=0;j<18;j++){let q=p+j*.013;c.globalAlpha=.9*(1-j/18);c.lineWidth=2-j*.08;c.beginPath();c.moveTo(x+q*dx,y+q*q*dy);q+=.013;c.lineTo(x+q*dx,y+q*q*dy);c.stroke()}
+ glow(x+p*dx,y+p*p*dy,9,'#ffb85a',.95);continue
+ }
+ let willow=s.kind==='willow',fade=Math.exp(-age*1.45);
+ glow(x,y,L*1.42,s.ink,.27*fade);glow(x,y,L*.42,'#fff3c4',Math.exp(-age*13));
+ for(let [vx,vy,k,seed,ink] of s.sparks){
+ let life=age/((willow?2.25:1.6)*k);if(life>=1)continue;
+ let f=1-Math.exp(-age*2.65),a=x+vx*L*f,b=y+vy*L*f+L*.29*age*age;
+ let alpha=(1-life**1.8)*(.78+.22*sin(age*22+seed));
+ c.strokeStyle=ink;c.lineWidth=k*1.35;
+ let lastX=a,lastY=b;
+ for(let j=1;j<=4;j++){
+ let q=Math.max(0,age-j*(willow?.13:.052)),m=1-Math.exp(-q*2.65);
+ let xx=x+vx*L*m,yy=y+vy*L*m+L*.29*q*q;
+ c.globalAlpha=alpha*(1-j*.212);c.beginPath();c.moveTo(lastX,lastY);c.lineTo(xx,yy);c.stroke();lastX=xx;lastY=yy
+ }
+ c.fillStyle=ink;c.globalAlpha=alpha;c.fillRect(a-1.2,b-1.2,2.4,2.4);
+ if(seed>4.1){c.fillStyle='#fff9e2';c.fillRect(a-.7,b-.7,1.4,1.4)}
+ }
+ c.fillStyle=s.ink;
+ for(let j=0;j<66;j++){let q=j/66;c.globalAlpha=fade*(1-q)*.5;c.fillRect(x+sin(72*j+t*4)*L*.29-L*.1,horizon+q*h*.19,L*(.06+.24*pow(cos(j*9+t),2)),1.4)}
+ }
+ c.restore();requestAnimationFrame(draw)
+}
+cv.onpointerdown=e=>{if(!run)$('#play').click();launch(e.clientX/w,e.clientY/h,t,true)};
+$('#speed').oninput=()=> $('output').textContent=(+$('#speed').value).toFixed(1)+'×';
+$('#play').onclick=()=>{run=!run;$('#play').textContent=run?'Ⅱ 暫停':'▶ 播放'};
+$('#auto').onclick=()=>{auto=!auto;$('#auto').textContent=auto?'自動開':'自動關'};
+$('#hide').onclick=()=>{$('#hide').textContent=document.body.classList.toggle('clean')?'顯示控制':'純動畫';resize();if(document.body.classList.contains('clean'))Y=h/2};
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').textContent='請按 F11'}};
+document.onfullscreenchange=()=>$('#full').textContent=document.fullscreenElement?'退出全螢幕':'⛶ 全螢幕';
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('#play').click()}if(e.key==='Escape'&&document.body.classList.contains('clean'))$('#hide').click()});
+async function init(){
+ $('#source').textContent='本機設定';
+ if(/^https?:$/.test(location.protocol))try{
+ let response=await fetch('./fireworks.json',{cache:'no-store',signal:AbortSignal.timeout(2500)});
+ let cfg=await response.json();
+ if(response.ok&&/^#[0-9a-f]{6}$/i.test(cfg.color)&&Number.isFinite(cfg.speed)&&cfg.speed>=.1&&cfg.speed<=3){base=cfg;$('#source').textContent='AJAX 已載入'}
+ }catch{}
+ reset();requestAnimationFrame(draw)
+}
+init()
+</script></html>

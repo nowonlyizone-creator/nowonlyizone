@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>粒子星球</title><style>body{margin:0;background:#030510;color:white;font:15px system-ui}canvas{position:fixed;width:100%;height:100%;touch-action:none}footer{position:fixed;bottom:3%;left:4%;display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:#090919bb;padding:10px;border-radius:16px}button{padding:8px;border-radius:12px;background:#abbfff;border:none}input{vertical-align:middle}</style><canvas></canvas><footer>粒子星球<button id="play"></button><span id="state" hidden></span><label>速度<input type="range" min=".2" max="3" value="1" step=".1" id="speed"></label><output>1×</output><input type="color" aria-label="顏色" id="color"></footer><script>
+const presets=[
+["粒子星球","◎","#83cfff","移動指標，改變星球的傾斜方向。"],
+["矩陣數字雨","⫴","#55f8a4","移動指標，照亮經過的數字串。"],
+["粒子連線","⌘","#bd95ff","移動指標，與附近的節點連線。"],
+["星際穿梭","✧","#84bcff","拖曳或移動指標，改變飛行方向。"],
+["全息雷達","◴","#41efdb","點選半圓內的位置，加入模擬目標。"],
+["霓虹波浪","≋","#ed83ff","上下移動指標，調整波浪振幅。"],
+["能量漩渦","◉","#ff996b","左右移動指標，改變漩渦的扭轉程度。"],
+["水波擴散","◌","#5deaff","點選畫面，在不同位置激起漣漪。"],
+["煙火綻放","✳","#ff88bf","點選畫面，在指定位置施放煙火。"],
+["光柱頻譜","▥","#b295ff","移動指標，增強附近的模擬頻譜。"]];
+const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),tau=Math.PI*2,{sin,cos,abs,hypot,pow}=Math;
+let w,h,x,y,r,mx,my,t=0,index=0,playing=true,col,events=[],data=presets;
+function resize(){let d=Math.min(devicePixelRatio,2);w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0);x=mx=w/2;y=my=h*.5;r=Math.min(w*.39,h*.345);events=[]}
+new ResizeObserver(resize).observe(canvas);resize();
+function rand(n){let a=sin(n*78.233+1)*43758.54;return a-Math.floor(a)}
+function dot(a,b,s,k=1,color=col){c.globalAlpha=k;c.fillStyle=color;c.beginPath();c.arc(a,b,s,0,tau);c.fill()}
+function line(a,b,u,v,k=1,s=1,color=col){c.globalAlpha=k;c.strokeStyle=color;c.lineWidth=s;c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke()}
+function ring(a,b,s,k,start=0,end=tau){c.globalAlpha=k;c.strokeStyle=col;c.lineWidth=1.3;c.beginPath();c.arc(a,b,s,start,end);c.stroke()}
+function render(){
+ const tilt=.35+(my-y)/h, rot=t*.35+mx/w*3;
+ for(let i=0;i<3800;i++){
+ let v=2*i/3800-1,a=i*2.399963+rot,q=Math.sqrt(1-v*v),u=q*cos(a),z=q*sin(a),b=v*cos(tilt)-z*sin(tilt),depth=v*sin(tilt)+z*cos(tilt);
+ dot(x+r*u,y+r*b,1+depth*.6,.18+.8*(depth+1)/2)}
+ for(let j=0;j<3;j++){c.save();c.translate(x,y);c.rotate(-.35+j*.12);c.beginPath();c.ellipse(0,0,r*(1.21+j*.09),r*.32,0,0,tau);c.strokeStyle=col;c.globalAlpha=.36;c.lineWidth=.9;c.stroke();dot(r*(1.21+j*.09)*cos(t+j*2),r*.32*sin(t+j*2),3,1,'white');c.restore()}
+}
+function point(e){let box=canvas.getBoundingClientRect();mx=e.clientX-box.left;my=e.clientY-box.top}
+canvas.onpointermove=point;canvas.onpointerdown=e=>{point(e);events.push([mx,my,t]);if(events.length>8)events.shift()};
+$('#speed').oninput=e=>$('output').textContent=(+e.target.value).toFixed(1)+'×';$('#color').oninput=e=>col=e.target.value;
+function statusText(){$('#play').textContent=playing?'Ⅱ　暫停':'▶　播放';$('#state').textContent=playing?'●  LIVE':'Ⅱ  PAUSED'}
+$('#play').onclick=()=>{playing=!playing;statusText()};statusText();
+let last=performance.now();
+function frame(now){if(playing)t+=Math.min(.08,(now-last)/1000)*$('#speed').value;last=now;c.globalAlpha=1;c.clearRect(0,0,w,h);let g=c.createRadialGradient(x,y,0,x,y,w*.65);g.addColorStop(0,col+'25');g.addColorStop(1,'#030510');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<260;i++)dot(w*rand(i),h*rand(i+75),rand(i+3),.4+.3*sin(i+t));c.globalCompositeOperation='lighter';render();c.globalCompositeOperation='source-over';requestAnimationFrame(frame)}
+index=0;col=$('#color').value=presets[index][2];requestAnimationFrame(frame);</script></html>
