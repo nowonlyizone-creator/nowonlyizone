@@ -1,0 +1,145 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iZone — 互動作品集</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:#f7f8fa;color:#10152b;font:16px/1.65 "Segoe UI",system-ui,"Microsoft JhengHei",sans-serif}main{width:min(1180px,90%);margin:auto}nav,header,footer,.row,.actions,.tabs,.bar{display:flex;align-items:center}nav,footer,.row,.bar{justify-content:space-between}a{color:inherit;text-decoration:none}button,a{cursor:pointer}button{border:0;color:inherit;font:inherit;background:none}nav{height:82px;border-bottom:1px solid #d6dae4}nav strong{font:bold 26px Arial;letter-spacing:-1.5px}nav strong:before{content:'';display:inline-block;width:26px;height:22px;background:repeating-linear-gradient(90deg,#2849ff 0 6px,transparent 6px 10px);transform:skew(-22deg);margin:0 12px 0 5px}nav div{display:flex;gap:32px;font-size:15px;font-weight:600}nav div a:hover,footer a:hover{color:#304fff}
+header{position:relative;min-height:475px;height:min(43vw,550px);isolation:isolate}header section{width:52%;pointer-events:none}header a{pointer-events:auto}small,.tag{font:600 12px/1.4 monospace;letter-spacing:2px;color:#2946e8}h1{font-size:clamp(40px,5vw,73px);letter-spacing:-.05em;margin:14px 0;line-height:1.19}em{font-style:normal;color:#2544f2}p{color:#555e76;max-width:450px;margin:16px 0 26px}.primary{display:inline-block;padding:13px 24px;border-radius:9px;color:white;background:#2544f2;font-weight:600}.primary:hover{background:#142ebc}.actions{gap:24px;font-weight:600}figure{position:absolute;right:-3%;top:0;width:57%;height:100%;margin:0;z-index:-1}canvas{width:100%;height:100%;touch-action:pan-y}figcaption{position:absolute;bottom:4%;right:7%;font:12px monospace;letter-spacing:1px;color:#515977}figcaption button{margin-left:12px;border:1px solid #c7ccda;border-radius:30px;padding:5px 10px}
+#works,#about{border-top:1px solid #ccd2de;padding:32px 0 50px}.row{gap:16px;flex-wrap:wrap;margin-bottom:22px}h2{font-size:30px;margin:0;letter-spacing:-1px}sup{font:14px monospace;letter-spacing:0;color:#2544f2;margin-left:10px}.tabs{gap:4px;flex-wrap:wrap}.tabs button{padding:7px 15px;border-radius:40px;font-size:14px}.tabs button:hover{background:#e7ecff}.tabs [aria-pressed=true],.tabs [aria-pressed=true]:hover{background:#161c31;color:white}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 22px}.card{padding:0;text-align:left}.thumb{display:block;overflow:hidden;border-radius:15px;background:#070d23;aspect-ratio:16/9}.thumb img{width:100%;display:block;transition:transform .4s}.card:hover img{transform:scale(1.06)}.card b{font-size:20px}.card .bar{margin-top:10px}.card .bar span{font-size:22px;color:#2645e7}.card div:last-child{font-size:14px;color:#626b80}.card:hover b{color:#2645e7}
+#about{display:grid;grid-template-columns:1fr 2fr}#about p{margin-top:0;max-width:670px}footer{padding:22px 0;border-top:1px solid #ccd2de;font-size:14px}
+dialog{width:min(1120px,96vw);padding:0;border:none;background:#0b0d1b;color:white;border-radius:16px}dialog::backdrop{background:#07112acf}dialog .bar{padding:10px 16px;gap:12px}dialog b{margin-right:auto}dialog button{padding:5px 9px;border:1px solid #767d99;border-radius:7px}iframe{width:100%;height:74vh;display:block;border:0}body:has(dialog[open]){overflow:hidden}
+@media(max-width:820px){#grid{grid-template-columns:1fr 1fr}header section{width:55%}header p{font-size:15px}figure{width:51%}nav div{gap:16px}h1{font-size:39px}}
+@media(max-width:650px){nav{height:66px}nav strong{font-size:22px}nav div{font-size:13px;gap:12px}header{display:block;height:auto;padding:35px 0 12px}header section{width:100%}figure{position:relative;width:100%;height:280px;right:0}h1{font-size:clamp(34px,9vw,50px)}figcaption{right:0;bottom:0}.tabs button{padding:6px 11px}#grid,#about{grid-template-columns:1fr}#about p{margin-top:12px}.row{gap:8px}dialog .bar{gap:5px;font-size:13px;padding:10px 6px}dialog button{padding:6px}.actions{font-size:14px}#grid{gap:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.thumb img{transition:none}}
+</style>
+<main id="top"><nav><strong>iZone</strong><div><a href="#works">作品集</a><a href="#about">關於我</a><a href="https://github.com/nowonlyizone-creator" target="_blank" rel="noopener">GitHub ↗</a></div></nav>
+<header><section><small>CREATIVE CODING　/　PORTFOLIO</small><h1>你好，我是 <em>iZone</em><br>我用程式畫出動態。</h1><p>我用 JavaScript 畫出星空、聲音和光影，也用 ESP32 探索感測器與網頁之間的互動。</p><div class="actions"><a class="primary" href="#works">探索作品　↓</a><a href="#about">關於我　↗</a></div></section>
+<figure><canvas aria-label="藍色粒子環，移動游標改變視角"></canvas><figcaption>粒子環　/　移動游標轉向<button id="pause">暫停</button></figcaption></figure></header>
+<section id="works"><div class="row"><h2>互動作品<sup id="total"></sup></h2><div class="tabs"></div></div><div id="grid"></div></section>
+<section id="about"><h2>關於我</h2><div><p>從一顆粒子的軌跡，到一束掃過半圓的雷達光線，我喜歡把抽象的數字變成看得見、能操作的畫面。這裡收錄我的 Canvas 動畫、音訊視覺化和 ESP32 雷達介面練習。</p><a href="https://github.com/nowonlyizone-creator/nowonlyizone" target="_blank" rel="noopener">查看我的 GitHub 專案 ↗</a></div></section>
+<footer>iZone　 /　 <span id="source">內建作品資料</span><a href="#top">回到頂端 ↑</a></footer></main>
+<dialog><div class="bar"><b></b><button id="prev">← 上一件</button><button id="next">下一件 →</button><button id="close">關閉 ×</button></div><iframe title="作品互動區" allow="fullscreen"></iframe></dialog>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d');
+let w,h,t=0,tilt=0,rot=0,a=0,b=0,play=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+function resize(){w=cv.clientWidth;h=cv.clientHeight;let d=Math.min(2,devicePixelRatio);cv.width=w*d;cv.height=h*d;c.setTransform(d,0,0,d,0,0)}
+new ResizeObserver(resize).observe(cv);resize();
+cv.onpointermove=e=>{a=e.offsetX/w-.5;b=e.offsetY/h-.5};
+cv.onpointerleave=()=>a=b=0;
+function label(){$('#pause').textContent=play?'暫停':'播放'}
+$('#pause').onclick=()=>{play=!play;label()};label();
+const dialog=$('dialog');
+let last=0;
+function draw(now){
+ let dt=Math.min(.05,(now-last)/1000);last=now;
+ requestAnimationFrame(draw);if(dialog.open||!w)return;
+ if(play){t+=dt*.47;tilt+=(b-tilt)*.07;rot+=(a-rot)*.07}
+ c.clearRect(0,0,w,h);let R=Math.min(w*.32,h*.395),{sin,cos,PI}=Math;
+ c.save();c.translate(w*.51,h*.48);c.rotate(-.49+rot*.64);
+ for(let i=0;i<190;i++){
+ let u=i*2*PI/190,phase=3*u+t,rad=1+.13*sin(phase),v0=tilt+.71;
+ for(let j=0;j<52;j++){
+ let v=j*2*PI/52+t*.24,f=.38+.1*cos(phase),m=rad+f*cos(v),x=m*cos(u),y=m*sin(u),z=f*sin(v)+.26*cos(phase);
+ let V=y*cos(v0)-z*sin(v0),Z=y*sin(v0)+z*cos(v0),p=R*4/(4-Z*.42),s=(1.65+Z*.6)*R/190;
+ c.fillStyle=Z>.35?'#1739ed':Z>-.3?'#345aff':'#819dff';c.globalAlpha=.73+.2*Z;c.fillRect(x*p,V*p,s,s)
+ }}c.restore()
+}
+requestAnimationFrame(draw);
+const local=[
+  {
+    "id": "09",
+    "name": "煙火綻放",
+    "category": "光影",
+    "note": "點一下夜空，讓煙火在指尖綻放。"
+  },
+  {
+    "id": "04",
+    "name": "星際穿梭",
+    "category": "宇宙",
+    "note": "按住畫面加速，移動指標轉向。"
+  },
+  {
+    "id": "06",
+    "name": "霓虹波浪",
+    "category": "光影",
+    "note": "上下移動游標，改變光波的振幅。"
+  },
+  {
+    "id": "05",
+    "name": "180° 超音波雷達",
+    "category": "物聯網",
+    "note": "ESP32 介面模擬，點擊半圓加入目標。"
+  },
+  {
+    "id": "10",
+    "name": "光柱頻譜",
+    "category": "聲音",
+    "note": "選取本機音樂，觀察不同頻段的變化。"
+  },
+  {
+    "id": "07",
+    "name": "能量漩渦",
+    "category": "宇宙",
+    "note": "移動游標改變視角，點一下釋放光波。"
+  },
+  {
+    "id": "01",
+    "name": "粒子星球",
+    "category": "宇宙",
+    "note": "拖動視角，觀察環繞球體的軌道。"
+  },
+  {
+    "id": "03",
+    "name": "粒子連線",
+    "category": "光影",
+    "note": "讓附近的節點連上游標。"
+  },
+  {
+    "id": "02",
+    "name": "矩陣數字雨",
+    "category": "光影",
+    "note": "移動游標照亮一列列數字。"
+  },
+  {
+    "id": "08",
+    "name": "水波擴散",
+    "category": "光影",
+    "note": "點一下畫面，讓不同圓心的漣漪相交。"
+  }
+],offline=null;
+let all=local,visible=[],pos=0;
+function openWork(i){
+ pos=(i+visible.length)%visible.length;
+ const item=visible[pos],screen=$('iframe');
+ $('dialog b').textContent=item.name;
+ if(offline)screen.srcdoc=offline[item.id][1];else screen.src='fx/'+item.id+'.html';
+ if(!dialog.open)dialog.showModal()
+}
+$('#prev').onclick=()=>openWork(pos-1);$('#next').onclick=()=>openWork(pos+1);
+$('#close').onclick=()=>dialog.close();
+dialog.onclose=()=>{$('iframe').removeAttribute('srcdoc');$('iframe').src='about:blank'};
+function filter(category){
+ visible=all.filter(x=>category==='全部'||x.category===category);
+ $('#total').textContent=String(visible.length).padStart(2,'0');
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===category));
+ $('#grid').replaceChildren();
+ visible.forEach((item,i)=>{
+ let btn=document.createElement('button');btn.className='card';
+ btn.innerHTML='<span class="thumb"><img alt=""></span><div class="bar"><b></b><span>↗</span></div><div></div>';
+ btn.querySelector('img').src=offline?offline[item.id][0]:item.id+'.jpg';
+ btn.querySelector('b').textContent=item.name;
+ btn.lastChild.textContent=item.note;btn.onclick=()=>openWork(i);$('#grid').append(btn)
+ })
+}
+async function init(){
+ if(!offline&&/^https?:$/.test(location.protocol))try{
+ const res=await fetch('./projects.json',{cache:'no-store',signal:AbortSignal.timeout(3000)});
+ const data=await res.json();
+ if(res.ok&&Array.isArray(data)&&data.length&&data.every(i=>local.some(x=>x.id===i.id)&&[i.name,i.note,i.category].every(s=>typeof s==='string'))){
+ all=data;$('#source').textContent='AJAX 作品資料'}
+ }catch{}
+ for(let name of new Set(['全部',...all.map(i=>i.category)])){
+ let btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>filter(name);$('.tabs').append(btn)
+ }
+ filter('全部')
+}
+init()
+</script></html>
